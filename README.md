@@ -158,7 +158,7 @@ In C#, the CLI can we be easy to write, you can use Microsoft System.CommandLine
  operator.cli.exe logout
 ~~~
 
-a package repository is not present in the diagram. So the grid.api must have a controller with several methods for downloading and installing nodes. or even the cli must communicate with a hidden agent.api.
+a package repository is not present in the diagram. So the grid.api must have a controller with several methods for downloading and installing nodes. or even the cli must communicate with a hidden agent.api to install packages. There is also a different, the cli can communicate use SSH protocol with the remote like Ansible to run scripts.
 
 # operator-dispatcher.api
 This api used to publish/subscribe to send and receive event for applications, it can expose the following event handling mecanisms:
