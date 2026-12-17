@@ -200,7 +200,6 @@ This api must expose method to run or cancel a migration and configure how the m
 An example of the datastructure
 ~~~
    public sealed class AuditRecord
-// public sealed class EntityChanges
    {
          public Guid? Id { get; set; }
          public Guid? Previous { get; set; }
