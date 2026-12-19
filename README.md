@@ -182,8 +182,10 @@ the cli can expose messaging features, in this example if the target is not spec
 ~~~
 
 # operator-datastore.api
-Store entities and settings using a mongodb in a single place. One datastore per environnement DEV,PROD,etc... for failover and restoration and backup.
+One datastore per environnement DEV,PROD,etc... for failover and restoration and backup.
 for sensitive data like credit card, the real value must be store on operator-vault.api which are not represent here. the CreditCardEntity can expose a kind of id-pointer to the vault or something similar.
+
+About the entity persistance engine: use a sql database, or any database that support guid or uuid data type. some database doesn't support guid. guid must be prefered datatype reserved for entity aggregate root.
 
 the cli can expose features
 
@@ -201,15 +203,15 @@ An example of the datastructure
 ~~~
    public sealed class AuditRecord
    {
-         public Guid? Id { get; set; }
+         public Guid UniqueId { get; set; }
          public Guid? Previous { get; set; }
          public Guid? Next { get; set; }
-         public DateTime? TimeStamp { get; set; }
-         public string? Source { get; set; }
-         public string? SourceType { get; set; }
-         public string? EntityId { get; set; }
+         public DateTime TimeStamp { get; set; }
+         public string? Operation { get; set; } 
+         public Guid? SourceId { get; set; }
+         public Guid SourceType { get; set; }
+         public Guid EntityId { get; set; }
          public string? EntityType { get; set; }
-         public string? Operation { get; set; }  // MyProperty/Write or MyProperty/Add or MyProperty/Remove or MyProperty/Clear or Created , etc...
          public string? ValueFormat { get; set; } // store the data format / serialization type info
          public string? OldValue { get; set; }
          public string? NewValue { get; set; }
@@ -285,7 +287,7 @@ An example (the real implementation will be different, just to present some feat
 ~~~  
  public sealed class MemoryBlock
  {
-     public string Id { get; set; }
+     public Guid UniqueId { get; set; }
      public string Type { get; set; }
      public bool IsProtected { get; set; }
      public ulong? RetentionDays { get; set; }
@@ -297,9 +299,9 @@ An example (the real implementation will be different, just to present some feat
 
  public sealed class MemoryBlockOwner
  {
-     public string Id { get; set; }
+     public Guid UniqueId { get; set; }
      public string Type { get; set; }
-     public HashSet<string> BlockIds { get; set; }
+     public HashSet<Guid> BlockIds { get; set; }
      public Dictionary< /*block id*/ string , HashSet<string> > Permissions { get; set; }
  }
 
