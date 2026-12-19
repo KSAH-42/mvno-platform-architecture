@@ -302,7 +302,7 @@ An example (the real implementation will be different, just to present some feat
      public Guid UniqueId { get; set; }
      public string Type { get; set; }
      public HashSet<Guid> BlockIds { get; set; }
-     public Dictionary< /*block id*/ string , HashSet<string> > Permissions { get; set; }
+     public Dictionary<Guid ,HashSet<Guid> > Permissions { get; set; }
  }
 
  public sealed class MemoryBlockReader { // .... }
