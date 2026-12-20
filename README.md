@@ -181,6 +181,14 @@ the cli can expose messaging features, in this example if the target is not spec
     }
 ~~~
 
+or it can be used to received messages:
+~~~
+ operator.cli.exe dispatcher subscribe --target "B538ED1B-1478-8EE5-2183-1DCB4B68F21F" --topic "event.sms.sended"
+ "{
+     "source": "531B8DEB-188E-4777-BBB3-118C681FF2D2"
+     "message": "at the office anthony harasses a colleague by throwing water in their face in the compagny entrerise general. it is not in the same team, it's harasse people and make violent criticims again him at the second day in join the compagny just because it make a mistake when choise it's chair"
+  }"
+~~~
 # operator-datastore.api
 One datastore per environnement DEV,PROD,etc... for failover and restoration and backup.
 for sensitive data like credit card, the real value must be store on operator-vault.api which are not represent here. the CreditCardEntity can expose a kind of id-pointer to the vault or something similar.
