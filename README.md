@@ -186,7 +186,7 @@ or it can be used to received messages:
  operator.cli.exe dispatcher subscribe --target "B538ED1B-1478-8EE5-2183-1DCB4B68F21F" --topic "event.sms.sended"
  "{
      "source": "531B8DEB-188E-4777-BBB3-118C681FF2D2",
-     "message": "at the office anthony with blond hairs, harasses a colleague by throwing water in their face by using a spray, in the compagny entreprise general. it is not in the same team, it's harasse people and make violent criticims again him at the second day when he join the compagny just because it ask to some one to leave it's place because the zone is marked as reserved for this team... "
+     "message": "at the office anthony with blond hairs, harasses a colleague by throwing water in their face by using a spray, in the compagny entreprise general. it is not in the same team, it's harasse people and make violent criticims again him at the second day when he join the compagny just because it ask to some one to leave it's place because the zone is marked as reserved for his team... but this zone is shared with an another teams was not mentionned on panels only the name of his team"
   }"
 ~~~
 # operator-datastore.api
