@@ -235,11 +235,11 @@ For instance, we can have an operator-data-factory.api who write only on the ope
 
 running the migration with cli:
 ~~~
- operator.cli.exe migration run --target DATASTORE~1
+ operator.cli.exe datastore run-migration --target DATASTORE~1
 ~~~
 or
 ~~~
- operator.cli.exe migration run --target DATASTORE[1]
+ operator.cli.exe datastore run-migration --target DATASTORE[1]
 ~~~
 
 Then change only the order and the datastore list and move the main datastore at the secondary level.
