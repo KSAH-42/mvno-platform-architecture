@@ -332,13 +332,15 @@ The cli can expose features
 It's an example of an external system used to publish data, in this case it publish data migration and write on the cache-api.
 
 # operator-grid.api
-Used managed managed node.api, route commands, etc... the grid api will send a command to a node and the node can reply using webhook long processsing.
-No MOM is used here: events driven are the requests sended by mvno.api or transaction.api or the administration-front.
+Used to managed node.api, route commands, etc... the grid api will send a command to a node will will be used a protocol translator / mobile core communication.
+No MOM is used here: events driven are the requests sended by mvno.api or by the administration-front or from the cli.
 This api must expose resgisterNode and unregisterNode
 grid.api must have it'on entity stored into the datastore.
+this api can be also to used to repeat command if no acknowledge has been received.
 
 # operator-grid-node.api
 Translate incomming commands to telecom infra and communication provide metrics.
+this api can be also to used to repeat command if no acknowledge has been received.
 
 # about security
 All internal / public API will used TLS to secure communuication, the API key and custom Authentication Scheme can be implemented for internal communication. But it could be important to have probe like IDS, or even to write a WEB API that use raw socket to read incomming network traffic or embedded pcap-lib used by wireshark. It may important that to monitor bandwith where something like a fake network device like a switch that introduce delay and create customer unstatisfaction. An api gateway that include raw socket put before and after an api can be something usefull for the montoring-api. Maybe a distributed packet analysis could be nice, like a series of IDS api that form a kind distributed of wiresharked tool could be a nice tool to analysis realtime traffic at large scale.
