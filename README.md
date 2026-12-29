@@ -19,21 +19,21 @@ This repository present a full web new design for an IT system between mvno and 
      ║                      |                                 ║                          | 
      ║                      |                                 ║    +---------------------+ 
      ║                      |                                 ║    |                      
-     ║                      |                                 ║    |         +------------------------------+ 
+     ║                      |                                 ║    |         +------------------------------+      
      ║                      |                                 ║    |         |       operator.cli           | 
      ║                      |                                 ║    |         +------------------------------+ 
      ║                      |                                 ║    |                     
-     ║                      |                                 ║    |         +------------------------------+ 
-     ║                      |                                 ║    +-------▸ | operator-dispatcher.api      | 
-     ║                      |                                 ║    |         +------------------------------+ 
-     ║                      |                                 ║    |                     
-     ║          . . . . . . . . . . . . . . . . . . .         ║    |         +------------------------------+      +---------------------------------------+
-     ║          .   mvno operator apis              .         ║    +-------▸ | operator-datastore.api       | ◂--- | operator-transaction-pool.api         |
-     ║          .           |                       .         ║    |         +------------------------------+      +---------------------------------------+
-     ║          .           |                       .         ║    |                     
-     ║          .           |                       .         ║    |         +------------------------------+      +---------------------------------------+
- mvno-calls     .  +-----------------------------+  .         ║    +-------▸ | operator-memory-pool.api     | ◂--- | operator-migration.api                |
- ----║--------▸ .  | operator-mvno.api           |  . --------║----+         | store: scripts, objects,etc. |      +---------------------------------------+
+     ║                      |                                 ║    |         +------------------------------+      +----------------------------------+  
+     ║                      |                                 ║    +-------▸ | operator-dispatcher.api      |      | operator-transaction-pool.api    |
+     ║                      |                                 ║    |         +------------------------------+      +----------------------------------+
+     ║                      |                                 ║    |                                               
+     ║          . . . . . . . . . . . . . . . . . . .         ║    |         +------------------------------+      +-----------------------------------+
+     ║          .   mvno operator apis              .         ║    +-------▸ | operator-datastore.api       | ◂--- | operator-migration.api            |
+     ║          .           |                       .         ║    |         +------------------------------+      +-----------------------------------+
+     ║          .           |                       .         ║    |                                               
+     ║          .           |                       .         ║    |         +------------------------------+      
+ mvno-calls     .  +-----------------------------+  .         ║    +-------▸ | operator-cache.api           |      
+ ----║--------▸ .  | operator-mvno.api           |  . --------║----+         | store: scripts, objects,etc. |      
  ◂---║--------- .  |                             |  .         ║    |         +------------------------------+
      ║          .  +-----------------------------+  .         ║    |                     
      ║          .           |                       .         ║    |         +------------------------------+
@@ -135,7 +135,7 @@ Console application used to control and build telecom infrastructure by making o
  * deactivate a grid-node
  * registerNode
  * changing node settings
- * creating a transaction store in the memory pool
+ * Persist or remove an element the the operator global cache api
  * cancel a transaction
  * pause a transaction, even rollback a transaction (a transaction contains a list of steps and the step class will expose a method execute and a method call rollback, we can it forward for executing and moving backward on the collection and call the rollback methods)
  * import/export datastore contents
@@ -208,7 +208,7 @@ The datastore can use validation schemes that can be configured for making crud 
 
 # operator-migration.api
 
-This api must expose method to run or cancel a migration and configure how the migration will be executed. For instance, a controller can expose a method to configure by passing migration settings, transformations settings, etc... For instance, when launching the migration, this api will read data on the memory-pool.api and select memmory blocks id passed on the configuration settings. Then the migration will create/delete/udapte/transform entities on a parallel datastore.api not by using crud controllers, but instead to write by using a datastructure used by the audit trail. it make the migration api compatible to other datastore in case the system using multiple datastore. 
+This api must expose method to run or cancel a migration and configure how the migration will be executed. For instance, a controller can expose a method to configure by passing migration settings, transformations settings, etc... For instance, when launching the migration, this api will read data on the cache-api and select memmory blocks id passed on the configuration settings. Then the migration will create/delete/udapte/transform entities on a parallel datastore.api not by using crud controllers, but instead to write by using a datastructure used by the audit trail. it make the migration api compatible to other datastore in case the system using multiple datastore. 
 
 An example of the datastructure
 ~~~
@@ -231,7 +231,7 @@ An example of the datastructure
 
 The second datastore.api reserved for migration. After the migration will complete, it pusblish a message to the dispatcher and a migration result status is saved on the datastore. From the operator-administration.api, people can view the migration result and decided to swap datastores by changing endpoints / or priority on datastore endpoint lists registered on the identity api. This api can also avoid duplicated commands send in case where a migration process migrate at runtime by reading block after block. So, at the end this api (or the transaction-pool.api recommanded) will build / or take MigrationTransactionEntity and launch on-event or on-demand.
 
-For instance, we can have an operator-data-factory.api who write only on the operator-memory-pool.api. And the migration.api will read only on the memory-pool until all has been written.
+For instance, we can have an operator-data-factory.api who write only on the operator-storage.api. And the migration.api will read only on the storage until all has been written.
 
 running the migration with cli:
 ~~~
@@ -250,12 +250,12 @@ Then change only the order and the datastore list and move the main datastore at
 and the migration api can also continue, the operator staff can send a request to add changes on the orignal datastore.
 
 about migration, there is differents things to know before writing the migration api:
- * hard: read on the memory pool, write and ignore changes 
- * soft: read on the memory pool, write and add changes
+ * hard: read on the storage, write and ignore changes 
+ * soft: read on the storage, write and add changes
  * fusion
 
 The migration.api can consume migrations commands and used an audit trail to reconstruct the data and the relationships. The migration api will use a cursor that point to a particular position on the audit trail. Depending to the commands, the migration api, will apply transformation, and move forward or backward using the cursor. the audit trail can be looks like a linkedlist that store datastore operations with old, and new value. Using something similar to a linked list we fuse, detach, append, etc... and this approach can be use full where the primary datastore will be update during the migration. the migration api can decide, depending to the migration settings, to ignore change or to continue the migration with new audit trail operations records.
-This api will used individual Command class (just a immutable POCO objects) and individual CommandHanlder<TCommand> classes that execute the datastore operation. For instance the first command could to clone previous element older that the cursor position and continue. the migration api settings can expose, the list of command, the cursor position, the validation schemes and other settings (memory pool address, datastore endpoint, timeouts, etc... )
+This api will used individual Command class (just a immutable POCO objects) and individual CommandHanlder<TCommand> classes that execute the datastore operation. For instance the first command could to clone previous element older that the cursor position and continue. the migration api settings can expose, the list of command, the cursor position, the validation schemes and other settings (storage api address, datastore endpoint, timeouts, etc... )
 
 an exemple of migration settings:
 ~~~
@@ -263,8 +263,7 @@ an exemple of migration settings:
    {
          public Endpoint SourceDatastore { get; set; }
          public Endpoint TargetDatastore { get; set; }
-         public Endpoint MemoryPool { get; set; }
-         public string MemoryBlockAddress { get; set; }
+         public Endpoint DocumentUrl { get; set; } // the migration document (saved on the cache)
          public CursorConfiguration Cursor { get; set; }
          public Commands[] Commands { get; set; }
          public Transformation[] Transformations { get; set; } 
@@ -289,14 +288,15 @@ A transaction can be:
 This api will get an entity transaction from the datastore api. it will browse the task list call the execute or rollback method. Depending of the implementation of transaction-workflow, it can a be also class a script that make http call on web.api. It store the results/status/errors, etc... and the transaction can also implement retries mecanisms on the task execute method
 The transaction must save it's status, that mark as restauration point in case of critical failure occurs. The after restart the api, we can restore the position of the transaction, and continue the process.
 
-# operator-memory-pool.api
-In case of bulk commands, the memory-pool store transactions including the status of each steps. Transaction represent the commands/workflow to execute. Each transaction store in the memory-pool is just object with a id, a type, a list of step with status, and the transaction settings.
-the memory pool can be used to store any kind of objects
+# operator-cache.api
+It represent the global cache api. it can store any thing, and cache item can be persisted. 
+In case of bulk commands, the storage store transactions including the status of each steps. Transaction represent the commands/workflow to execute. Each transaction store in the cache-api is just object with a id, a type, a list of step with status, and the transaction settings.
+the cache-api can be used to store any kind of objects
 structure
 
 An example (the real implementation will be different, just to present some features)
 ~~~  
- public sealed class MemoryBlock
+ public sealed class CacheElement
  {
      public Guid UniqueId { get; set; }
      public string Type { get; set; }
@@ -308,7 +308,7 @@ An example (the real implementation will be different, just to present some feat
      public Stream Content { get; set; }
  }
 
- public sealed class MemoryBlockOwner
+ public sealed class CacheElementOwner
  {
      public Guid UniqueId { get; set; }
      public string Type { get; set; }
@@ -316,23 +316,20 @@ An example (the real implementation will be different, just to present some feat
      public Dictionary<Guid ,HashSet<Guid> > Permissions { get; set; }
  }
 
- public sealed class MemoryBlockReader { // .... }
-
- public sealed class MemoryBlockWriter { // .... }
 ~~~
 
 the main challenge is about data modelisation, it could be nice that identity api will persiste resource object where the resource_id is the entity_id or it will contains a property for saving the entity id, or something different like uri this resource object will expose a permissions collection property or role identifier, or something else.
 
-the memory-pool.api must be controlled by permissions on create/remove/read/write/update.
+the cache-api must be controlled by permissions on create/remove/read/write/update.
 
 The cli can expose features
 
 ~~~
-  operator.cli.exe memory-pool clear
+  operator.cli.exe cache clear
 ~~~
 
 # operator-data-factory.api
-It's an example of an external system used to publish data, in this case it publish data migration and write on the memory-pool.api.
+It's an example of an external system used to publish data, in this case it publish data migration and write on the cache-api.
 
 # operator-grid.api
 Used managed managed node.api, route commands, etc... the grid api will send a command to a node and the node can reply using webhook long processsing.
@@ -355,8 +352,8 @@ The monitoring service api will received or collect metrics from the api, and th
 # Temp
 Addinng a telecom.sdk used by the services apis ?
 Add elastic search for telemetry ? do we need that ? with eventing.api we build stats.
-fuse the operator-transaction-pool.api and operator-memory-pool.api ?
- -> so no, we can have a data system that write a data for migration and let trigger a migration transaction that can be controlled step by step with a completion percentage. juste make clean seperation of concerns. the memory-pool can be used by different api. 
+fuse the operator-transaction-pool.api and operator-cache-api ?
+ -> so no, we can have a data system that write a data for migration and let trigger a migration transaction that can be controlled step by step with a completion percentage. juste make clean seperation of concerns. the cache-api can be used by different api. 
 the agent.api for deployment can use os containerization sdk ?
 
 about downloading, write a poc for package manager, instead to send a request to a target agent, we send a request to a store, where the store will push to the agent/sink. and the client query download metrics by asking to the package store. just write a poc to see...
